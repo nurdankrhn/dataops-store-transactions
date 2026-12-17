@@ -61,7 +61,38 @@ try:
         spark.read
         .option("header", True)
         .option("escape", '"')
-        .option("inferSchema", False)
+python - <<'PY'
+from pathlib import Path
+import re
+
+path = Path("clean_store_transactions.py")
+text = path.read_text()
+match = re.search(r"(?m)^([ \t]*)finally\s*:", text)
+if not match:
+    raise SystemExit("Could not find a finally block.")
+
+indent = match.group(1) + "    "
+block = """# Validate loaded row count
+loaded_count = (
+    spark.read
+    .format("jdbc")
+    .option("url", POSTGRES_URL)
+    .option("dbtable", TARGET_TABLE)
+    .option("user", POSTGRES_USER)
+    .option("password", POSTGRES_PASSWORD)
+    .option("driver", "org.postgresql.Driver")
+    .load()
+    .count()
+)
+
+if loaded_count != clean_count:
+    raise ValueError("PostgreSQL row count mismatch.")
+
+print(f"PostgreSQL verified row count: {loaded_count}")
+"""
+addition = "".join(indent + line if line.strip() else line for line in block.splitlines(keepends=True))
+path.write_text(text[:match.start()] + addition + text[match.start():])
+PY        .option("inferSchema", False)
         .csv(SOURCE_PATH)
     )
 
@@ -230,6 +261,23 @@ try:
         f"into {TARGET_TABLE}"
     )
 
+    # Validate loaded row count
+    loaded_count = (
+        spark.read
+        .format("jdbc")
+        .option("url", POSTGRES_URL)
+        .option("dbtable", TARGET_TABLE)
+        .option("user", POSTGRES_USER)
+        .option("password", POSTGRES_PASSWORD)
+        .option("driver", "org.postgresql.Driver")
+        .load()
+        .count()
+    )
+
+    if loaded_count != clean_count:
+        raise ValueError("PostgreSQL row count mismatch.")
+
+    print(f"PostgreSQL verified row count: {loaded_count}")
 
 finally:
     spark.stop()
