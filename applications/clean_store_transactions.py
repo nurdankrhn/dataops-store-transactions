@@ -279,5 +279,36 @@ PY        .option("inferSchema", False)
 
     print(f"PostgreSQL verified row count: {loaded_count}")
 
+    # ======================================================
+    # 7. Validate PostgreSQL loaded row count
+    # ======================================================
+
+    loaded_count = (
+        spark.read
+        .format("jdbc")
+        .option("url", POSTGRES_URL)
+        .option("dbtable", TARGET_TABLE)
+        .option("user", POSTGRES_USER)
+        .option("password", POSTGRES_PASSWORD)
+        .option("driver", "org.postgresql.Driver")
+        .load()
+        .count()
+    )
+
+    if loaded_count != clean_count:
+        raise ValueError(
+            f"PostgreSQL row count mismatch: "
+            f"expected {clean_count}, found {loaded_count}"
+        )
+
+    print("=" * 60)
+    print("POSTGRESQL LOAD VALIDATION")
+    print("=" * 60)
+    print(f"Expected row count : {clean_count}")
+    print(f"Loaded row count   : {loaded_count}")
+    print("Validation status  : SUCCESS")
+    print("=" * 60)
+
+
 finally:
     spark.stop()
