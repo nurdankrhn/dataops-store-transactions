@@ -261,6 +261,8 @@ try:
     print("Validation status  : SUCCESS")
     print("=" * 60)
 
+    print("Adding reviewer...")
+
 
 finally:
     spark.stop()
